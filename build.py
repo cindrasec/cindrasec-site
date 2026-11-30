@@ -316,11 +316,18 @@ def build(lang: str, html: str) -> str:
                 rf"\g<1>{BN_DESC}\g<2>", html, count=1, flags=re.S,
             )
         html = IMAGE_ALT_RE.sub(lambda _: BN_IMAGE_ALT, html, count=1)
-        # The @font-face unicode-range already stops the English page fetching the
-        # Bengali face. Preloading is the other half: on /bn/ that font carries
-        # nearly every glyph on the page, so it must not wait for CSS to be parsed
-        # and matched. Only this build gets the hint -- preloading it on / would
-        # download 73KB the English page never draws with.
+        # The @font-face unicode-range already stops a page fetching the
+        # Bengali face for glyphs it does not contain. Preloading is the other
+        # half: on /bn/ that font carries nearly every glyph on the page, so it
+        # must not wait for CSS to be parsed and matched.
+        #
+        # The English build is left without the hint, but not because it never
+        # draws with the face — it does. Every price on / shows ৳ (U+09F3) and
+        # the toggle reads বাং, so the browser pulls the face in there too
+        # (confirmed in Chromium, not assumed). The difference is proportion: a
+        # few glyphs of chrome and currency, against a whole page of body text.
+        # Preloading 73KB ahead of Inter to spare those few a brief swap would
+        # delay the text the page is actually for.
         html = html.replace(LATIN_PRELOADS, LATIN_PRELOADS + "\n" + BN_PRELOAD, 1)
 
     html = _rewrite_faq_jsonld(html, lang)

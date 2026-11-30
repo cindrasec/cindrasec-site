@@ -42,14 +42,22 @@ const SCOPE = self.registration.scope;
 // copy can never be the first thing a visitor is handed.
 //
 // noto-sans-bengali-var.woff2 is deliberately NOT here, though the other three
-// faces are. styles.css gates it behind a unicode-range so a page with no
-// Bengali glyphs never fetches it, and build.py withholds its preload from the
-// English build for the same reason — then this list fetched all 73KB of it on
-// every visitor's first page anyway, which undid both. Nothing is lost by
-// dropping it: fonts take the cache-first branch in the fetch handler below, so
-// the first /bn/ page a reader opens stores the face exactly as this list would
-// have. The only visitor affected is one who goes offline having never loaded a
-// Bengali page, and they have no Bengali page cached to render with it.
+// faces are. styles.css gates it behind a unicode-range and build.py withholds
+// its preload from the English build, and this list fetched all 73KB of it for
+// every visitor regardless, which undercut both.
+//
+// Be precise about what that saves, because the obvious claim is wrong: the
+// English pages DO render with this face. Every price carries ৳ (U+09F3) and
+// the language toggle reads বাং, so / and /healthcare/ pull it in through the
+// unicode-range like any Bengali page — browser-checked, not assumed. A
+// visitor who lands on the homepage therefore fetches it either way and this
+// change saves them nothing.
+//
+// What it does save is the visitor who lands on /research/, an article, or a
+// 404 — pages with no ৳ and no toggle, which never draw a Bengali glyph at
+// all. They used to pay 73KB at service-worker install for a face they would
+// never see. Fonts take the cache-first branch in the fetch handler below, so
+// anyone who does reach a page using ৳ stores it there instead.
 const PRECACHE = [
   SCOPE + 'manifest.json',
   SCOPE + 'icon.svg',

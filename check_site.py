@@ -31,6 +31,7 @@ import sys
 import urllib.parse
 import xml.etree.ElementTree as ET
 from datetime import date
+from html.parser import HTMLParser
 
 CSP_RX = re.compile(
     r'<meta[^>]*?http-equiv=["\']Content-Security-Policy["\'][^>]*?content=(["\'])(.*?)\1',
@@ -249,10 +250,15 @@ def check_font_preloads(all_pages):
     for accents, and a page that happens not to use it should not be made to
     fetch 32KB to satisfy a checker.
 
-    The reverse error is not checked here but is worth stating, because it is
-    the one build.py's own comment warns about: preloading the Bengali face
-    on an English page downloads 73KB that page never draws with. The
-    @font-face unicode-range stops the fetch; a preload bypasses it.
+    The reverse error is also checked. A Bengali preload on an English page
+    costs 73KB ahead of the fonts the page is actually read in. Note the
+    reason carefully, because the obvious one is false and was written into
+    this repository twice before a browser was pointed at it: the English
+    pages DO render with the Bengali face. Every price shows ৳ (U+09F3) and
+    the language toggle reads বাং, so / and /healthcare/ pull it in through
+    the unicode-range exactly as a Bengali page does. It is a few glyphs of
+    currency and chrome against a page of body text — worth a brief swap,
+    not worth preloading ahead of Inter.
     """
     REQUIRED = ["fonts/inter-var.woff2", "fonts/space-grotesk-var.woff2"]
     BENGALI = "fonts/noto-sans-bengali-var.woff2"
@@ -276,8 +282,89 @@ def check_font_preloads(all_pages):
                 )
         if BENGALI in preloaded and BENGALI not in needed:
             fail(
-                f"{p}: preloads /{BENGALI} but is not a Bengali page — that is 73KB the "
-                f"page never draws with, and the preload defeats the @font-face unicode-range"
+                f"{p}: preloads /{BENGALI} on a non-Bengali page. It does draw with that "
+                f"face — ৳ and the toggle — but for a handful of glyphs, so 73KB ahead of "
+                f"Inter delays the body text to spare a brief swap on a currency symbol"
+            )
+
+
+def check_no_untranslated_bengali(all_pages):
+    """Bengali script on an English page must be marked as Bengali, or be currency.
+
+    build.py prints "stray Bengali chars=72" on every English build and
+    nothing has ever acted on the number. All 72 are legitimate: the ৳ sign
+    (U+09F3) in each price, and the language toggle's বাং with its বাংলায়
+    দেখুন title, which sit inside lang="bn" as they should. The number being
+    harmless is exactly why a rise in it would go unnoticed — and a rise is
+    what a bilingual build gets wrong, by emitting a data-bn span into the
+    English page or letting a new block carry an untranslated string.
+
+    So the rule is about marking, not counting, and survives a price change:
+    a run of Bengali script must either sit in an element declaring
+    lang="bn", or consist only of ৳, which is a currency symbol rather than
+    language and is read as "Taka" by an English speaker.
+
+    A screen reader is the reason this matters beyond tidiness. Bengali text
+    with no lang attribute is announced by an English voice, which produces
+    nothing a listener can use.
+    """
+    BENGALI = re.compile(r"[ঀ-৿]")
+    # ৲ and ৳ are the Bengali currency signs. A run like "৳15,000–25,000" is
+    # Latin digits around a currency mark, not Bengali text, so the test is
+    # which Bengali-script characters appear — not whether the whole run is
+    # free of anything else, which was the first version of this and rejected
+    # every price on the site.
+    CURRENCY = {"৲", "৳"}
+
+    def is_currency_only(text):
+        return set(BENGALI.findall(text)) <= CURRENCY
+
+    class Scanner(HTMLParser):
+        def __init__(self):
+            super().__init__(convert_charrefs=True)
+            self.stack = []        # lang value in effect, innermost last
+            self.hits = []
+            self.skip = 0          # inside <script>/<style>
+
+        def _lang(self):
+            return self.stack[-1] if self.stack else ""
+
+        def handle_starttag(self, tag, attrs):
+            d = dict(attrs)
+            lang = d.get("lang", self._lang())
+            if tag in ("script", "style"):
+                self.skip += 1
+            if tag not in ("br", "img", "meta", "link", "input", "hr", "source"):
+                self.stack.append(lang)
+            for name, value in attrs:
+                if name in ("title", "aria-label", "alt", "placeholder") and value:
+                    if BENGALI.search(value) and lang != "bn" and not is_currency_only(value):
+                        self.hits.append(f'{tag}[{name}]="{value[:36]}"')
+
+        def handle_endtag(self, tag):
+            if tag in ("script", "style") and self.skip:
+                self.skip -= 1
+            if self.stack:
+                self.stack.pop()
+
+        def handle_data(self, data):
+            if self.skip or not BENGALI.search(data):
+                return
+            if self._lang() == "bn" or is_currency_only(data):
+                return
+            self.hits.append(repr(data.strip()[:36]))
+
+    for p in all_pages:
+        s = read(p)
+        if re.search(r'<html[^>]*lang=["\']bn["\']', s, re.I):
+            continue
+        scanner = Scanner()
+        scanner.feed(s)
+        for hit in scanner.hits:
+            fail(
+                f"{p}: Bengali script outside lang=\"bn\" and not a currency symbol -> {hit}. "
+                f"Either it leaked from the Bengali build, or it needs lang=\"bn\" so a "
+                f"screen reader does not read it in an English voice."
             )
 
 
@@ -653,6 +740,7 @@ def main():
     check_copyright_year(all_pages)
     check_feed(all_pages)
     check_font_preloads(all_pages)
+    check_no_untranslated_bengali(all_pages)
     check_language_switcher_targets(all_pages)
     check_structured_data(all_pages)
     check_robots_behaviour()

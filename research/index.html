@@ -12,6 +12,7 @@
 <title>Research — Cindrasec</title>
 <meta name="description" content="Measured security research from Cindrasec: prompt-injection resistance, exposed attack surface, and disclosure writeups. Methods and limitations stated in full.">
 <link rel="canonical" href="https://cindrasec.com/research/">
+<link rel="alternate" type="application/atom+xml" title="Cindrasec Research" href="/feed.xml">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Research — Cindrasec">
 <meta property="og:description" content="Measured security research on AI/LLM systems and exposed attack surface.">
@@ -20,31 +21,53 @@
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.json">
 <link rel="preload" href="/fonts/space-grotesk-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles.css">
 <script type="application/ld+json">{
   "@context": "https://schema.org",
-  "@type": "CollectionPage",
-  "name": "Cindrasec Research",
-  "description": "Measured security research on AI/LLM systems and exposed attack surface.",
-  "url": "https://cindrasec.com/research/",
-  "hasPart": [
+  "@graph": [
     {
-      "@type": "TechArticle",
-      "headline": "The bug Google fixed in 9 days \u2014 and paid me $0 for",
-      "url": "https://cindrasec.com/research/2026-09-15-the-9-day-fix-that-paid-nothing/",
-      "datePublished": "2026-09-15"
+      "@type": "CollectionPage",
+      "name": "Cindrasec Research",
+      "description": "Measured security research on AI/LLM systems and exposed attack surface.",
+      "url": "https://cindrasec.com/research/",
+      "hasPart": [
+        {
+          "@type": "TechArticle",
+          "headline": "The bug Google fixed in 9 days \u2014 and paid me $0 for",
+          "url": "https://cindrasec.com/research/2026-09-15-the-9-day-fix-that-paid-nothing/",
+          "datePublished": "2026-09-15"
+        },
+        {
+          "@type": "TechArticle",
+          "headline": "The Same Model, 4.6\u00d7 the Exposure",
+          "url": "https://cindrasec.com/research/2026-07-prompt-injection-content-dependent/",
+          "datePublished": "2026-07-01"
+        },
+        {
+          "@type": "TechArticle",
+          "headline": "Anatomy of an Exposed IAM Frontend",
+          "url": "https://cindrasec.com/research/2026-05-exposed-iam-frontend-google-vrp/",
+          "datePublished": "2026-05-01"
+        }
+      ]
     },
     {
-      "@type": "TechArticle",
-      "headline": "The Same Model, 4.6\u00d7 the Exposure",
-      "url": "https://cindrasec.com/research/2026-07-prompt-injection-content-dependent/",
-      "datePublished": "2026-07-01"
-    },
-    {
-      "@type": "TechArticle",
-      "headline": "Anatomy of an Exposed IAM Frontend",
-      "url": "https://cindrasec.com/research/2026-05-exposed-iam-frontend-google-vrp/",
-      "datePublished": "2026-05-01"
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Cindrasec",
+          "item": "https://cindrasec.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Research",
+          "item": "https://cindrasec.com/research/"
+        }
+      ]
     }
   ]
 }</script>
@@ -67,6 +90,7 @@
   full. A number without its confidence interval is marketing; a finding without its
   reproduction steps is an anecdote. Everything here is reproducible on commodity
   hardware, and everything was tested against our own systems or under authorization.</p>
+  <p class="research-feed"><a href="/feed.xml">Subscribe by Atom feed</a></p>
   <ul class="research-list">
     <li class="research-item">
       <a class="research-item-link" href="/research/2026-09-15-the-9-day-fix-that-paid-nothing/">

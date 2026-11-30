@@ -18,6 +18,14 @@ on:
   push:
     branches: ["**"]
   pull_request:
+  # Daily, because one invariant is not a property of the code but of the
+  # calendar: check_copyright_year compares the published footer year against
+  # today. A repository nobody pushes to still goes stale on 1 January, and a
+  # check that only runs on push would stay green through the whole of the
+  # month it is wrong in.
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read

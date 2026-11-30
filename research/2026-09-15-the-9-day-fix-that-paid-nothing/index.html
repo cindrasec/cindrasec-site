@@ -14,6 +14,7 @@
 <title>The bug Google fixed in 9 days — and paid me $0 for — Cindrasec Research</title>
 <meta name="description" content="A short, plain-language story about a security finding, and why the most valuable thing I took from it wasn&#x27;t a payout.">
 <link rel="canonical" href="https://cindrasec.com/research/2026-09-15-the-9-day-fix-that-paid-nothing/">
+<link rel="alternate" type="application/atom+xml" title="Cindrasec Research" href="/feed.xml">
 <meta property="og:type" content="article">
 <meta property="og:title" content="The bug Google fixed in 9 days — and paid me $0 for">
 <meta property="og:description" content="A short, plain-language story about a security finding, and why the most valuable thing I took from it wasn&#x27;t a payout.">
@@ -30,30 +31,57 @@
 <link rel="stylesheet" href="/styles.css">
 <script type="application/ld+json">{
   "@context": "https://schema.org",
-  "@type": "TechArticle",
-  "headline": "The bug Google fixed in 9 days \u2014 and paid me $0 for",
-  "description": "A short, plain-language story about a security finding, and why the most valuable thing I took from it wasn't a payout.",
-  "datePublished": "2026-09-15",
-  "inLanguage": "en",
-  "mainEntityOfPage": {
-    "@type": "WebPage",
-    "@id": "https://cindrasec.com/research/2026-09-15-the-9-day-fix-that-paid-nothing/"
-  },
-  "author": {
-    "@type": "Person",
-    "name": "Md. Azmol Haque Rony",
-    "jobTitle": "Founder, Cindrasec",
-    "url": "https://cindrasec.com"
-  },
-  "publisher": {
-    "@type": "Organization",
-    "name": "Cindrasec",
-    "url": "https://cindrasec.com",
-    "logo": {
-      "@type": "ImageObject",
-      "url": "https://cindrasec.com/icon-512.png"
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "The bug Google fixed in 9 days \u2014 and paid me $0 for",
+      "description": "A short, plain-language story about a security finding, and why the most valuable thing I took from it wasn't a payout.",
+      "datePublished": "2026-09-15",
+      "inLanguage": "en",
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://cindrasec.com/research/2026-09-15-the-9-day-fix-that-paid-nothing/"
+      },
+      "author": {
+        "@type": "Person",
+        "name": "Md. Azmol Haque Rony",
+        "jobTitle": "Founder, Cindrasec",
+        "url": "https://cindrasec.com"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Cindrasec",
+        "url": "https://cindrasec.com",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://cindrasec.com/icon-512.png"
+        }
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Cindrasec",
+          "item": "https://cindrasec.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Research",
+          "item": "https://cindrasec.com/research/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "The bug Google fixed in 9 days \u2014 and paid me $0 for",
+          "item": "https://cindrasec.com/research/2026-09-15-the-9-day-fix-that-paid-nothing/"
+        }
+      ]
     }
-  }
+  ]
 }</script>
 </head>
 <body class="research-body">
@@ -99,6 +127,25 @@
 <p><em>Reported via Google Bug Hunters (Issue 509594209). The endpoint was remediated before publication. No data was accessed or modified beyond what was needed to confirm the exposure.</em></p>
 <p>— <strong>Md. Azmol Haque Rony</strong> · <a href="https://github.com/azmolhaque" target="_blank" rel="noopener noreferrer">@azmolhaque</a> · <a href="https://www.linkedin.com/in/md-azmol-haque-rony" target="_blank" rel="noopener noreferrer">LinkedIn</a></p>
   </article>
+  <nav class="prose-more" aria-labelledby="more-research">
+    <h2 id="more-research">More research</h2>
+    <ul class="research-list">
+      <li class="research-item">
+        <a class="research-item-link" href="/research/2026-07-prompt-injection-content-dependent/">
+          <h3>The Same Model, 4.6× the Exposure</h3>
+          <p>A measured look at prompt-injection resistance in a small local LLM — and why a single "resistance score" is misleading.</p>
+          <span class="research-item-date">2026-07-01</span>
+        </a>
+      </li>
+      <li class="research-item">
+        <a class="research-item-link" href="/research/2026-05-exposed-iam-frontend-google-vrp/">
+          <h3>Anatomy of an Exposed IAM Frontend</h3>
+          <p>A total authentication bypass on a Google-acquisition asset — and a precise account of why it was fixed in nine days, and correctly rewarded $0.</p>
+          <span class="research-item-date">2026-05-01</span>
+        </a>
+      </li>
+    </ul>
+  </nav>
   <aside class="prose-cta">
     <p><strong>This is the kind of question Cindrasec answers for clients.</strong>
     If you are shipping an LLM feature, an agent, or an MCP server and want to know

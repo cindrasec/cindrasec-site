@@ -610,14 +610,25 @@ footer{ border-top:1px solid var(--line); padding:44px 24px 30px; }
 }
 .prose-cta p{ margin:0; font-size:.96rem; }
 
+/* Separates the related-posts list from the end of the article, so the two
+   do not read as one continuous body. */
+.prose-more{ margin-top:56px; padding-top:28px; border-top:1px solid var(--line); }
+.prose-more h2{ margin:0; font-size:1.05rem; letter-spacing:.01em; }
+.prose-more .research-list{ margin-top:18px; }
+
 .research-list{ list-style:none; padding:0; margin:32px 0 0; display:grid; gap:18px; }
+.research-feed{ margin:14px 0 0; font-size:.85rem; color:var(--muted); }
 .research-item-link{
   display:block; padding:22px 24px; border-radius:var(--radius);
   background:var(--ink-2); border:1px solid var(--line);
   text-decoration:none; color:inherit; transition:border-color .18s ease, transform .18s ease;
 }
 .research-item-link:hover{ border-color:var(--cyan); transform:translateY(-2px); }
-.research-item-link h2{
+.research-item-link h2,
+/* The "More research" list at the foot of an article uses h3: the article's
+   own section headings are the h2s, and a related-posts list must not compete
+   with them in the document outline. Same card either way. */
+.research-item-link h3{
   font-family:'Space Grotesk',system-ui,sans-serif; font-size:1.24rem;
   margin:0 0 8px; letter-spacing:-.01em; color:var(--cream); text-wrap:balance;
 }
@@ -638,6 +649,6 @@ footer{ border-top:1px solid var(--line); padding:44px 24px 30px; }
 }
 
 @media print{
-  .research-head,.research-nav,.prose-cta{ display:none; }
+  .research-head,.research-nav,.prose-cta,.prose-more{ display:none; }
   .research-body{ background:#fff; color:#000; }
 }

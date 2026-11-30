@@ -14,6 +14,7 @@
 <title>Anatomy of an Exposed IAM Frontend — Cindrasec Research</title>
 <meta name="description" content="A total authentication bypass on a Google-acquisition asset — and a precise account of why it was fixed in nine days, and correctly rewarded $0.">
 <link rel="canonical" href="https://cindrasec.com/research/2026-05-exposed-iam-frontend-google-vrp/">
+<link rel="alternate" type="application/atom+xml" title="Cindrasec Research" href="/feed.xml">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Anatomy of an Exposed IAM Frontend">
 <meta property="og:description" content="A total authentication bypass on a Google-acquisition asset — and a precise account of why it was fixed in nine days, and correctly rewarded $0.">
@@ -30,30 +31,57 @@
 <link rel="stylesheet" href="/styles.css">
 <script type="application/ld+json">{
   "@context": "https://schema.org",
-  "@type": "TechArticle",
-  "headline": "Anatomy of an Exposed IAM Frontend",
-  "description": "A total authentication bypass on a Google-acquisition asset \u2014 and a precise account of why it was fixed in nine days, and correctly rewarded $0.",
-  "datePublished": "2026-05-01",
-  "inLanguage": "en",
-  "mainEntityOfPage": {
-    "@type": "WebPage",
-    "@id": "https://cindrasec.com/research/2026-05-exposed-iam-frontend-google-vrp/"
-  },
-  "author": {
-    "@type": "Person",
-    "name": "Md. Azmol Haque Rony",
-    "jobTitle": "Founder, Cindrasec",
-    "url": "https://cindrasec.com"
-  },
-  "publisher": {
-    "@type": "Organization",
-    "name": "Cindrasec",
-    "url": "https://cindrasec.com",
-    "logo": {
-      "@type": "ImageObject",
-      "url": "https://cindrasec.com/icon-512.png"
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Anatomy of an Exposed IAM Frontend",
+      "description": "A total authentication bypass on a Google-acquisition asset \u2014 and a precise account of why it was fixed in nine days, and correctly rewarded $0.",
+      "datePublished": "2026-05-01",
+      "inLanguage": "en",
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://cindrasec.com/research/2026-05-exposed-iam-frontend-google-vrp/"
+      },
+      "author": {
+        "@type": "Person",
+        "name": "Md. Azmol Haque Rony",
+        "jobTitle": "Founder, Cindrasec",
+        "url": "https://cindrasec.com"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Cindrasec",
+        "url": "https://cindrasec.com",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://cindrasec.com/icon-512.png"
+        }
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Cindrasec",
+          "item": "https://cindrasec.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Research",
+          "item": "https://cindrasec.com/research/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Anatomy of an Exposed IAM Frontend",
+          "item": "https://cindrasec.com/research/2026-05-exposed-iam-frontend-google-vrp/"
+        }
+      ]
     }
-  }
+  ]
 }</script>
 </head>
 <body class="research-body">
@@ -155,6 +183,25 @@ Via: 1.1 google</code></pre></div>
 <hr>
 <p><em>Reported through the Google Bug Hunters program (Issue 509594209). The affected endpoint was remediated and decommissioned (<code>NXDOMAIN</code>) by Google prior to publication. No data was accessed or modified beyond what was strictly necessary to confirm the exposure. This writeup reflects my own analysis and is not affiliated with or endorsed by Google.</em></p>
   </article>
+  <nav class="prose-more" aria-labelledby="more-research">
+    <h2 id="more-research">More research</h2>
+    <ul class="research-list">
+      <li class="research-item">
+        <a class="research-item-link" href="/research/2026-09-15-the-9-day-fix-that-paid-nothing/">
+          <h3>The bug Google fixed in 9 days — and paid me $0 for</h3>
+          <p>A short, plain-language story about a security finding, and why the most valuable thing I took from it wasn't a payout.</p>
+          <span class="research-item-date">2026-09-15</span>
+        </a>
+      </li>
+      <li class="research-item">
+        <a class="research-item-link" href="/research/2026-07-prompt-injection-content-dependent/">
+          <h3>The Same Model, 4.6× the Exposure</h3>
+          <p>A measured look at prompt-injection resistance in a small local LLM — and why a single "resistance score" is misleading.</p>
+          <span class="research-item-date">2026-07-01</span>
+        </a>
+      </li>
+    </ul>
+  </nav>
   <aside class="prose-cta">
     <p><strong>This is the kind of question Cindrasec answers for clients.</strong>
     If you are shipping an LLM feature, an agent, or an MCP server and want to know

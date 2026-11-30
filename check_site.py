@@ -29,6 +29,8 @@ import os
 import re
 import sys
 import urllib.parse
+import xml.etree.ElementTree as ET
+from datetime import date
 
 CSP_RX = re.compile(
     r'<meta[^>]*?http-equiv=["\']Content-Security-Policy["\'][^>]*?content=(["\'])(.*?)\1',
@@ -149,6 +151,134 @@ def check_analytics_consistent(all_pages):
     if len(ids) > 1:
         fail(f"more than one GA measurement ID in the repository: {sorted(ids)} — generated files are probably stale")
 
+
+
+def check_copyright_year(all_pages):
+    """No page may show a copyright year older than the current one.
+
+    The homepage footer carried a literal "© 2026" in src/index.src.html. It
+    was right for one year and then wrong on every page of the site at once,
+    in the one line a reader checks to see whether a site is still maintained
+    — and wrong silently, because nothing compares a hardcoded string to the
+    calendar. build_research.py already took its year from the clock, so the
+    two halves of the site disagreed about how the year was decided; the
+    homepage is now built the same way, from a {{YEAR}} token.
+
+    This check is deliberately the behavioural one rather than a grep for
+    {{YEAR}} in the source: it asks what a visitor actually sees. That means
+    it starts failing on 1 January whether or not anyone edited the source,
+    because on that date the published site really is showing last year. The
+    fix is to rebuild. checks.yml runs daily so the failure surfaces without
+    waiting for someone to push.
+    """
+    current = date.today().year
+    for p in all_pages:
+        for year in re.findall(r"©\s*(\d{4})", read(p)):
+            if int(year) < current:
+                fail(
+                    f"{p}: footer says © {year} but it is {current} — the page is stale. "
+                    f"Run build.py and build_research.py, which take the year from the clock."
+                )
+
+
+def check_feed(all_pages):
+    """A page that advertises a feed must point at one that exists and is complete.
+
+    Autodiscovery is a promise made in the <head> and kept in a file nobody
+    looks at. The ways it breaks are all quiet: the link survives a rename of
+    the file, the file survives a change to the generator that stops adding
+    new entries, and a reader subscribed to either outcome simply never hears
+    about a new writeup again.
+
+    So this asserts the whole chain rather than the link alone — the target
+    resolves, it parses as Atom, and it carries an entry for every post in
+    research/src. The last clause is the one that matters: it is what fails
+    if a future writeup lands on the site but not in the feed.
+    """
+    advertised = set()
+    for p in all_pages:
+        for href in re.findall(
+            r'<link[^>]*type=["\']application/atom\+xml["\'][^>]*href=["\']([^"\']+)["\']',
+            read(p), re.I,
+        ):
+            advertised.add(href)
+    if not advertised:
+        return
+
+    for href in advertised:
+        path = href.lstrip("/")
+        if not os.path.exists(path):
+            fail(f"pages advertise a feed at {href}, but {path} does not exist")
+            continue
+        try:
+            root = ET.parse(path).getroot()
+        except ET.ParseError as exc:
+            fail(f"{path} is advertised as Atom but does not parse: {exc}")
+            continue
+
+        ns = "{http://www.w3.org/2005/Atom}"
+        linked = {
+            e.get("href", "").rstrip("/").rsplit("/", 1)[-1]
+            for entry in root.findall(f"{ns}entry")
+            for e in entry.findall(f"{ns}link")
+        }
+        for md in glob.glob("research/src/*.md"):
+            slug = os.path.basename(md)[: -len(".md")]
+            if slug not in linked:
+                fail(
+                    f"{path} has no entry for research/{slug}/ — the post is published "
+                    f"but every feed subscriber is unaware of it"
+                )
+
+
+def check_font_preloads(all_pages):
+    """A page using the shared stylesheet must preload the faces it renders with.
+
+    Preloading was done per page, by hand, and so it drifted exactly where
+    nobody looked: the two healthcare landing pages — the commercial ones,
+    the only pages with a price on them — preloaded nothing at all, and the
+    research index preloaded its heading face but not the one its body text
+    is set in. Those pages still rendered correctly; they just showed a flash
+    of fallback text first, because the browser cannot discover a @font-face
+    URL until it has fetched and parsed styles.css.
+
+    styles.css sets body in Inter and headings in Space Grotesk, so any page
+    linking it needs both. A Bengali page additionally needs the Bengali
+    face, which carries nearly every glyph on it: there the fallback flash is
+    the whole page. JetBrains Mono is deliberately not required — it is used
+    for accents, and a page that happens not to use it should not be made to
+    fetch 32KB to satisfy a checker.
+
+    The reverse error is not checked here but is worth stating, because it is
+    the one build.py's own comment warns about: preloading the Bengali face
+    on an English page downloads 73KB that page never draws with. The
+    @font-face unicode-range stops the fetch; a preload bypasses it.
+    """
+    REQUIRED = ["fonts/inter-var.woff2", "fonts/space-grotesk-var.woff2"]
+    BENGALI = "fonts/noto-sans-bengali-var.woff2"
+
+    for p in all_pages:
+        s = read(p)
+        if not re.search(r'<link[^>]*stylesheet[^>]*href=["\']/?styles\.css["\']', s, re.I):
+            continue
+        preloaded = set(
+            re.findall(r'<link[^>]*rel=["\']preload["\'][^>]*href=["\']/?([^"\']+\.woff2)["\']', s, re.I)
+        )
+        needed = list(REQUIRED)
+        if re.search(r'<html[^>]*lang=["\']bn["\']', s, re.I):
+            needed.append(BENGALI)
+        for font in needed:
+            if font not in preloaded:
+                fail(
+                    f"{p}: links styles.css but does not preload /{font} — the browser "
+                    f"cannot find it until styles.css is parsed, so the page renders in a "
+                    f"fallback face first"
+                )
+        if BENGALI in preloaded and BENGALI not in needed:
+            fail(
+                f"{p}: preloads /{BENGALI} but is not a Bengali page — that is 73KB the "
+                f"page never draws with, and the preload defeats the @font-face unicode-range"
+            )
 
 
 def check_hreflang_reciprocity(all_pages):
@@ -400,11 +530,39 @@ def check_sitemap(all_pages):
 
 
 def check_service_worker():
+    """Precached assets must exist, and must be ones every visitor actually uses.
+
+    The existence half came first: a precache entry for a missing file makes
+    install() reject, and a worker that never activates fails silently.
+
+    The second half is the subtler one. A @font-face with a unicode-range is a
+    statement that the face is conditional — styles.css uses one so that a page
+    without Bengali glyphs never fetches the 73KB Bengali face, and build.py
+    withholds its preload from the English build to match. sw.js then listed it
+    in PRECACHE, which fetches it for every visitor on their first page and
+    quietly undoes both. Anything gated by unicode-range belongs on the
+    cache-first path, where it is stored the first time a page genuinely needs
+    it, not in a list that runs unconditionally.
+    """
     if not os.path.exists("sw.js"):
         return
-    for asset in re.findall(r"SCOPE \+ '([^']+)'", read("sw.js")):
+    precached = re.findall(r"SCOPE \+ '([^']+)'", read("sw.js"))
+    for asset in precached:
         if not os.path.exists(asset):
             fail(f"sw.js precaches {asset}, which does not exist — install() rejects and the worker never activates")
+
+    if not os.path.exists("styles.css"):
+        return
+    for block in re.findall(r"@font-face\s*\{(.*?)\}", read("styles.css"), re.S):
+        if "unicode-range" not in block:
+            continue
+        url = re.search(r"url\('([^']+)'", block)
+        if url and url.group(1) in precached:
+            fail(
+                f"sw.js precaches {url.group(1)}, but styles.css gates that face behind a "
+                f"unicode-range so most visitors never render it — precaching fetches it for "
+                f"all of them anyway. Let the cache-first fetch handler store it on first use."
+            )
 
 
 
@@ -492,6 +650,9 @@ def main():
     check_no_inline_styles_under_strict_csp(all_pages)
     check_analytics_consistent(all_pages)
     check_hreflang_reciprocity(all_pages)
+    check_copyright_year(all_pages)
+    check_feed(all_pages)
+    check_font_preloads(all_pages)
     check_language_switcher_targets(all_pages)
     check_structured_data(all_pages)
     check_robots_behaviour()

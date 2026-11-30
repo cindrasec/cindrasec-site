@@ -34,12 +34,22 @@
 //
 // Paths are derived from the registration scope, so this works at a domain root or
 // under a GitHub Pages project subpath (https://username.github.io/repo-name/).
-const CACHE_NAME = 'cindrasec-v25';
+const CACHE_NAME = 'cindrasec-v26';
 const SCOPE = self.registration.scope;
 
 // Only genuinely static assets are precached. HTML, CSS and JS are deliberately
 // absent: they come from the network and are cached as a byproduct, so a stale
 // copy can never be the first thing a visitor is handed.
+//
+// noto-sans-bengali-var.woff2 is deliberately NOT here, though the other three
+// faces are. styles.css gates it behind a unicode-range so a page with no
+// Bengali glyphs never fetches it, and build.py withholds its preload from the
+// English build for the same reason — then this list fetched all 73KB of it on
+// every visitor's first page anyway, which undid both. Nothing is lost by
+// dropping it: fonts take the cache-first branch in the fetch handler below, so
+// the first /bn/ page a reader opens stores the face exactly as this list would
+// have. The only visitor affected is one who goes offline having never loaded a
+// Bengali page, and they have no Bengali page cached to render with it.
 const PRECACHE = [
   SCOPE + 'manifest.json',
   SCOPE + 'icon.svg',
@@ -49,7 +59,6 @@ const PRECACHE = [
   SCOPE + 'fonts/inter-var.woff2',
   SCOPE + 'fonts/space-grotesk-var.woff2',
   SCOPE + 'fonts/jetbrains-mono-var.woff2',
-  SCOPE + 'fonts/noto-sans-bengali-var.woff2',
 ];
 
 // request.destination for the things that must never be served stale.

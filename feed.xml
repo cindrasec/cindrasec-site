@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Cindrasec Research</title>
+  <subtitle>Measured security research on AI/LLM systems and exposed attack surface.</subtitle>
+  <link href="https://cindrasec.com/feed.xml" rel="self"/>
+  <link href="https://cindrasec.com/research/"/>
+  <id>tag:cindrasec.com,2026:research</id>
+  <updated>2026-09-15T00:00:00Z</updated>
+  <author><name>Md. Azmol Haque Rony</name></author>
+  <entry>
+    <title>The bug Google fixed in 9 days — and paid me $0 for</title>
+    <link href="https://cindrasec.com/research/2026-09-15-the-9-day-fix-that-paid-nothing/"/>
+    <id>tag:cindrasec.com,2026:research/2026-09-15-the-9-day-fix-that-paid-nothing</id>
+    <updated>2026-09-15T00:00:00Z</updated>
+    <summary>A short, plain-language story about a security finding, and why the most valuable thing I took from it wasn't a payout.</summary>
+    <author><name>Md. Azmol Haque Rony</name></author>
+  </entry>
+  <entry>
+    <title>The Same Model, 4.6× the Exposure</title>
+    <link href="https://cindrasec.com/research/2026-07-prompt-injection-content-dependent/"/>
+    <id>tag:cindrasec.com,2026:research/2026-07-prompt-injection-content-dependent</id>
+    <updated>2026-07-01T00:00:00Z</updated>
+    <summary>A measured look at prompt-injection resistance in a small local LLM — and why a single "resistance score" is misleading.</summary>
+    <author><name>Md. Azmol Haque Rony</name></author>
+  </entry>
+  <entry>
+    <title>Anatomy of an Exposed IAM Frontend</title>
+    <link href="https://cindrasec.com/research/2026-05-exposed-iam-frontend-google-vrp/"/>
+    <id>tag:cindrasec.com,2026:research/2026-05-exposed-iam-frontend-google-vrp</id>
+    <updated>2026-05-01T00:00:00Z</updated>
+    <summary>A total authentication bypass on a Google-acquisition asset — and a precise account of why it was fixed in nine days, and correctly rewarded $0.</summary>
+    <author><name>Md. Azmol Haque Rony</name></author>
+  </entry>
+</feed>

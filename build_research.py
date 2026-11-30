@@ -224,31 +224,77 @@ def strip_front_matter(md: str) -> str:
 
 # ------------------------------------------------------------------- template
 
-def page(meta: dict, body: str) -> str:
+def page(meta: dict, body: str, others: list[dict]) -> str:
     url = f"{SITE}/research/{meta['slug']}/"
+    # @graph, not a bare TechArticle, so the breadcrumb trail is a sibling
+    # entity rather than nested inside the article. The healthcare pages
+    # already ship BreadcrumbList and Search Console reports it as a valid
+    # enhancement there; the research pages — the ones Google actually indexes
+    # and ranks — had none, so the section they belong to was left for a
+    # crawler to infer from the URL.
     schema = {
         "@context": "https://schema.org",
-        "@type": "TechArticle",
-        "headline": meta["title"],
-        "description": meta["summary"],
-        "datePublished": meta["published"],
-        "inLanguage": "en",
-        "mainEntityOfPage": {"@type": "WebPage", "@id": url},
-        "author": {
-            "@type": "Person",
-            "name": "Md. Azmol Haque Rony",
-            "jobTitle": "Founder, Cindrasec",
-            "url": SITE,
-        },
-        "publisher": {
-            "@type": "Organization",
-            "name": "Cindrasec",
-            "url": SITE,
-            "logo": {"@type": "ImageObject", "url": f"{SITE}/icon-512.png"},
-        },
+        "@graph": [
+            {
+                "@type": "TechArticle",
+                "headline": meta["title"],
+                "description": meta["summary"],
+                "datePublished": meta["published"],
+                "inLanguage": "en",
+                "mainEntityOfPage": {"@type": "WebPage", "@id": url},
+                "author": {
+                    "@type": "Person",
+                    "name": "Md. Azmol Haque Rony",
+                    "jobTitle": "Founder, Cindrasec",
+                    "url": SITE,
+                },
+                "publisher": {
+                    "@type": "Organization",
+                    "name": "Cindrasec",
+                    "url": SITE,
+                    "logo": {"@type": "ImageObject", "url": f"{SITE}/icon-512.png"},
+                },
+            },
+            {
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {"@type": "ListItem", "position": 1,
+                     "name": "Cindrasec", "item": f"{SITE}/"},
+                    {"@type": "ListItem", "position": 2,
+                     "name": "Research", "item": f"{SITE}/research/"},
+                    {"@type": "ListItem", "position": 3,
+                     "name": meta["title"], "item": url},
+                ],
+            },
+        ],
     }
     esc_t = html.escape(meta["title"], quote=True)
     esc_s = html.escape(meta["summary"], quote=True)
+
+    # Every post linked out to / and /research/ and nothing else, so a reader
+    # arriving on one from a search result had no path to the other two and
+    # the only internal links between articles were whatever a writeup
+    # happened to mention in its own prose. Generated from the same metadata
+    # the index page uses, so a new writeup joins the trail by existing.
+    more = ""
+    if others:
+        items = "\n".join(
+            f"""      <li class="research-item">
+        <a class="research-item-link" href="/research/{o['slug']}/">
+          <h3>{html.escape(o['title'], quote=False)}</h3>
+          <p>{html.escape(o['summary'], quote=False)}</p>
+          <span class="research-item-date">{o['published']}</span>
+        </a>
+      </li>"""
+            for o in others
+        )
+        more = f"""  <nav class="prose-more" aria-labelledby="more-research">
+    <h2 id="more-research">More research</h2>
+    <ul class="research-list">
+{items}
+    </ul>
+  </nav>
+"""
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -265,6 +311,7 @@ def page(meta: dict, body: str) -> str:
 <title>{esc_t} — Cindrasec Research</title>
 <meta name="description" content="{esc_s}">
 <link rel="canonical" href="{url}">
+<link rel="alternate" type="application/atom+xml" title="Cindrasec Research" href="/feed.xml">
 <meta property="og:type" content="article">
 <meta property="og:title" content="{esc_t}">
 <meta property="og:description" content="{esc_s}">
@@ -300,7 +347,7 @@ def page(meta: dict, body: str) -> str:
   <article>
 {body}
   </article>
-  <aside class="prose-cta">
+{more}  <aside class="prose-cta">
     <p><strong>This is the kind of question Cindrasec answers for clients.</strong>
     If you are shipping an LLM feature, an agent, or an MCP server and want to know
     how it behaves under adversarial input — measured, not guessed —
@@ -334,18 +381,31 @@ def index_page(metas: list[dict]) -> str:
     )
     schema = {
         "@context": "https://schema.org",
-        "@type": "CollectionPage",
-        "name": "Cindrasec Research",
-        "description": "Measured security research on AI/LLM systems and exposed attack surface.",
-        "url": f"{SITE}/research/",
-        "hasPart": [
+        "@graph": [
             {
-                "@type": "TechArticle",
-                "headline": m["title"],
-                "url": f"{SITE}/research/{m['slug']}/",
-                "datePublished": m["published"],
-            }
-            for m in metas
+                "@type": "CollectionPage",
+                "name": "Cindrasec Research",
+                "description": "Measured security research on AI/LLM systems and exposed attack surface.",
+                "url": f"{SITE}/research/",
+                "hasPart": [
+                    {
+                        "@type": "TechArticle",
+                        "headline": m["title"],
+                        "url": f"{SITE}/research/{m['slug']}/",
+                        "datePublished": m["published"],
+                    }
+                    for m in metas
+                ],
+            },
+            {
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {"@type": "ListItem", "position": 1,
+                     "name": "Cindrasec", "item": f"{SITE}/"},
+                    {"@type": "ListItem", "position": 2,
+                     "name": "Research", "item": f"{SITE}/research/"},
+                ],
+            },
         ],
     }
     return f"""<!doctype html>
@@ -362,6 +422,7 @@ def index_page(metas: list[dict]) -> str:
 <title>Research — Cindrasec</title>
 <meta name="description" content="Measured security research from Cindrasec: prompt-injection resistance, exposed attack surface, and disclosure writeups. Methods and limitations stated in full.">
 <link rel="canonical" href="{SITE}/research/">
+<link rel="alternate" type="application/atom+xml" title="Cindrasec Research" href="/feed.xml">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Research — Cindrasec">
 <meta property="og:description" content="Measured security research on AI/LLM systems and exposed attack surface.">
@@ -370,6 +431,7 @@ def index_page(metas: list[dict]) -> str:
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="manifest" href="/manifest.json">
 <link rel="preload" href="/fonts/space-grotesk-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles.css">
 <script type="application/ld+json">{json.dumps(schema, indent=2)}</script>
 </head>
@@ -391,6 +453,7 @@ def index_page(metas: list[dict]) -> str:
   full. A number without its confidence interval is marketing; a finding without its
   reproduction steps is an anecdote. Everything here is reproducible on commodity
   hardware, and everything was tested against our own systems or under authorization.</p>
+  <p class="research-feed"><a href="/feed.xml">Subscribe by Atom feed</a></p>
   <ul class="research-list">
 {items}
   </ul>
@@ -409,17 +472,61 @@ def index_page(metas: list[dict]) -> str:
 
 # ----------------------------------------------------------------------- main
 
+def feed(metas: list[dict]) -> str:
+    """An Atom feed of the research section.
+
+    A site that publishes security research and offers no feed asks every
+    reader who wants the next one to remember to come back. Feeds are also
+    how aggregators and other researchers follow a small site that search
+    has not ranked yet, which is this site's actual situation.
+
+    <updated> is the newest post's date, never today's: deriving it from the
+    clock would rewrite the file on every build and make --check fail on any
+    day nothing was published. Atom requires a timestamp, and the posts carry
+    only dates, so midnight UTC stands in — honest to the day, which is all
+    the slug records.
+    """
+    newest = max((m["published"] for m in metas), default=date.today().isoformat())
+    entries = "\n".join(
+        f"""  <entry>
+    <title>{html.escape(m['title'], quote=False)}</title>
+    <link href="{SITE}/research/{m['slug']}/"/>
+    <id>tag:cindrasec.com,{m['published'][:4]}:research/{m['slug']}</id>
+    <updated>{m['published']}T00:00:00Z</updated>
+    <summary>{html.escape(m['summary'], quote=False)}</summary>
+    <author><name>Md. Azmol Haque Rony</name></author>
+  </entry>"""
+        for m in metas
+    )
+    return f"""<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Cindrasec Research</title>
+  <subtitle>Measured security research on AI/LLM systems and exposed attack surface.</subtitle>
+  <link href="{SITE}/feed.xml" rel="self"/>
+  <link href="{SITE}/research/"/>
+  <id>tag:cindrasec.com,2026:research</id>
+  <updated>{newest}T00:00:00Z</updated>
+  <author><name>Md. Azmol Haque Rony</name></author>
+{entries}
+</feed>
+"""
+
+
 def build() -> dict[Path, str]:
-    metas = []
-    files: dict[Path, str] = {}
+    # Parsed up front, because a post's "More research" list needs the metadata
+    # of every other post before any page can be rendered.
+    posts = []
     for md_path in sorted(SRC_DIR.glob("*.md"), reverse=True):
-        slug = md_path.stem
         raw = md_path.read_text(encoding="utf-8")
-        meta = parse_meta(raw, slug)
-        metas.append(meta)
-        body = to_html(strip_front_matter(raw))
-        files[OUT_DIR / slug / "index.html"] = page(meta, body)
+        posts.append((parse_meta(raw, md_path.stem), to_html(strip_front_matter(raw))))
+
+    metas = [meta for meta, _ in posts]
+    files: dict[Path, str] = {}
+    for meta, body in posts:
+        others = [m for m in metas if m["slug"] != meta["slug"]]
+        files[OUT_DIR / meta["slug"] / "index.html"] = page(meta, body, others)
     files[OUT_DIR / "index.html"] = index_page(metas)
+    files[ROOT / "feed.xml"] = feed(metas)
     return files
 
 

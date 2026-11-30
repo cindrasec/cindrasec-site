@@ -356,7 +356,7 @@ def page(meta: dict, body: str, others: list[dict]) -> str:
 </main>
 <footer class="research-foot">
   <div class="wrap">
-    <p>© {date.today().year} Cindrasec · Dhaka, Bangladesh ·
+    <p>© Cindrasec · Dhaka, Bangladesh ·
        <a href="/">cindrasec.com</a> ·
        <a href="/.well-known/security.txt">security.txt</a></p>
     <p class="research-foot-note">Tested against our own systems, or under a signed
@@ -460,7 +460,7 @@ def index_page(metas: list[dict]) -> str:
 </main>
 <footer class="research-foot">
   <div class="wrap">
-    <p>© {date.today().year} Cindrasec · Dhaka, Bangladesh ·
+    <p>© Cindrasec · Dhaka, Bangladesh ·
        <a href="/">cindrasec.com</a> ·
        <a href="/.well-known/security.txt">security.txt</a></p>
   </div>

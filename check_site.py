@@ -155,31 +155,36 @@ def check_analytics_consistent(all_pages):
 
 
 def check_copyright_year(all_pages):
-    """No page may show a copyright year older than the current one.
+    """No copyright notice may carry a year at all.
 
-    The homepage footer carried a literal "© 2026" in src/index.src.html. It
-    was right for one year and then wrong on every page of the site at once,
-    in the one line a reader checks to see whether a site is still maintained
-    — and wrong silently, because nothing compares a hardcoded string to the
-    calendar. build_research.py already took its year from the clock, so the
-    two halves of the site disagreed about how the year was decided; the
-    homepage is now built the same way, from a {{YEAR}} token.
+    The homepage footer once held a literal "© 2026" while the research
+    pages derived theirs from the clock — two mechanisms, both going stale,
+    one of them needing a human to notice. The first fix was to generate the
+    year everywhere and add a check comparing it against today.
 
-    This check is deliberately the behavioural one rather than a grep for
-    {{YEAR}} in the source: it asks what a visitor actually sees. That means
-    it starts failing on 1 January whether or not anyone edited the source,
-    because on that date the published site really is showing last year. The
-    fix is to rebuild. checks.yml runs daily so the failure surfaces without
-    waiting for someone to push.
+    That check worked and was still the wrong answer. It made correctness
+    depend on CI running on a day nobody pushes, and a scheduled workflow is
+    exactly what GitHub disables after 60 days of repository inactivity — as
+    it had already silently done to this repository's live-header check,
+    discovered only when a deploy failed to trigger it. The guarantee was
+    weakest in precisely the circumstance it existed for: a quiet December.
+
+    A year in a copyright notice carries no legal weight that "© Cindrasec"
+    does not, so the durable fix is to not have one. This check now holds
+    that line, because the natural instinct of anyone editing the footer is
+    to put the year back.
+
+    Publication dates are untouched: an article's "Published 2026-09-15" is
+    a fact about the article, not a claim about the present, and the pattern
+    below only matches a year immediately after ©.
     """
-    current = date.today().year
     for p in all_pages:
         for year in re.findall(r"©\s*(\d{4})", read(p)):
-            if int(year) < current:
-                fail(
-                    f"{p}: footer says © {year} but it is {current} — the page is stale. "
-                    f"Run build.py and build_research.py, which take the year from the clock."
-                )
+            fail(
+                f"{p}: copyright notice carries a year (© {year}). Years in a footer go "
+                f"stale on 1 January and nothing on a static site notices — use "
+                f"\"© Cindrasec\", which says the same thing and cannot rot."
+            )
 
 
 def check_feed(all_pages):

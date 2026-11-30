@@ -269,13 +269,6 @@ def build(lang: str, html: str) -> str:
     html = _localise_attrs(html, lang)
     html = TOGGLE_SRC.sub(LANG_TOGGLE_EN if lang == "en" else LANG_TOGGLE_BN, html, count=1)
 
-    # The footer year. It was written as a literal "© 2026" in the source, which
-    # is correct for exactly one year and then quietly wrong — and wrong in the
-    # footer of every page, which is where a reader looks to judge whether a
-    # site is still maintained. build_research.py already derived its year from
-    # the clock; the homepage was the one place that did not.
-    html = html.replace("{{YEAR}}", str(date.today().year))
-
     # hreflang goes on both pages, pointing at both pages plus x-default.
     html = html.replace(
         '<link rel="canonical" href="https://cindrasec.com/">',

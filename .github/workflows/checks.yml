@@ -18,14 +18,15 @@ on:
   push:
     branches: ["**"]
   pull_request:
-  # Daily, because one invariant is not a property of the code but of the
-  # calendar: check_copyright_year compares the published footer year against
-  # today. A repository nobody pushes to still goes stale on 1 January, and a
-  # check that only runs on push would stay green through the whole of the
-  # month it is wrong in.
-  schedule:
-    - cron: "17 4 * * *"
   workflow_dispatch:
+
+# No schedule, deliberately. A daily run was added here for one date-dependent
+# check, which compared the published copyright year against today; that check
+# has since been replaced by one forbidding a year in the footer at all, so
+# every check below is now a pure function of the files in the commit and
+# returns the same answer on an unchanged repository every day. live-headers.yml
+# keeps its schedule because the thing it inspects — the CSP Cloudflare serves —
+# can change without a commit here.
 
 permissions:
   contents: read

@@ -1,0 +1,55 @@
+# Accessibility and narrow-viewport audit, in a real browser.
+#
+# WHY THIS EXISTS
+# ---------------
+# checks.yml reads files; it cannot see contrast, landmarks, keyboard reach or
+# layout. On 7 December 2026 all four were broken on the live site while every
+# static check passed — found only by loading the pages in Chromium by hand.
+# Run against the commit before those fixes, tools/a11y_audit.py reports 26
+# problems; against the fixed tree, none. See its docstring for the details.
+#
+# Kept out of checks.yml deliberately: that job is pure stdlib and finishes in
+# a second, and installing a browser should not slow or destabilise it. The
+# site itself stays dependency-free — these installs exist only on the runner.
+#
+# Versions are pinned so a new axe rule cannot turn the build red on a day
+# nothing here changed. Bump them on purpose, in their own commit.
+
+name: Accessibility
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  a11y:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Playwright and Chromium
+        run: |
+          pip install playwright==1.65.2
+          python -m playwright install --with-deps chromium
+
+      - name: Install axe-core
+        run: npm install --prefix "$RUNNER_TEMP/axe" axe-core@4.14.1
+
+      - name: WCAG 2.2 AA and no sideways scrolling at 320px and 390px
+        env:
+          AXE_PATH: ${{ runner.temp }}/axe/node_modules/axe-core/axe.min.js
+        run: python3 tools/a11y_audit.py

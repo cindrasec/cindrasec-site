@@ -839,9 +839,11 @@
     </div>
   </section>
 
-</main>
-
+<!-- Inside <main>, not between it and <footer>: content outside every landmark is
+     skipped by screen-reader landmark navigation (axe: region). It is
+     position:fixed and main has no transform, so moving it changes nothing visual. -->
 <a href="#top" class="to-top" id="toTop" aria-label="উপরে ফিরে যান">↑</a>
+</main>
 
 <footer>
   <div class="footer-inner">

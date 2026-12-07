@@ -30,7 +30,7 @@ import re
 import sys
 import urllib.parse
 import xml.etree.ElementTree as ET
-from datetime import date
+from datetime import date, datetime
 from html.parser import HTMLParser
 
 CSP_RX = re.compile(
@@ -371,6 +371,66 @@ def check_no_untranslated_bengali(all_pages):
                 f"Either it leaked from the Bengali build, or it needs lang=\"bn\" so a "
                 f"screen reader does not read it in an English voice."
             )
+
+
+def check_security_txt():
+    """Both security.txt copies must agree, and must not be near expiry.
+
+    RFC 9116 makes Expires mandatory and says a file past it should be treated
+    as stale — so for a security firm, the disclosure contact itself goes out
+    of date on a fixed day, silently, exactly like the copyright year that
+    was removed from the footer. Unlike the year, this one cannot simply be
+    deleted: the field is required.
+
+    So it is guarded instead, with a window wide enough to act in: fail when
+    fewer than 60 days remain, and fail when Expires is more than a year out,
+    which the RFC recommends against. This is the one date-dependent check
+    left in this file, and it is fine where the copyright check was not,
+    because live-headers.yml runs check_site.py --live every day — and that
+    workflow's schedule matters for its own reasons, so it is the one being
+    watched for GitHub's 60-day inactivity disable anyway.
+
+    The two copies exist because Pages once 404'd the canonical path (see the
+    comment in /security.txt). Two copies of one fact drift; they are
+    compared field by field.
+    """
+    def fields(path):
+        out = {}
+        for line in read(path).splitlines():
+            line = line.strip()
+            if not line or line.startswith("#") or ":" not in line:
+                continue
+            key, value = line.split(":", 1)
+            out.setdefault(key.strip().lower(), []).append(value.strip())
+        return out
+
+    paths = [p for p in (".well-known/security.txt", "security.txt") if os.path.exists(p)]
+    if ".well-known/security.txt" not in paths:
+        fail("/.well-known/security.txt is missing — that is the RFC 9116 location")
+        return
+    parsed = {p: fields(p) for p in paths}
+    if len(parsed) == 2 and parsed["security.txt"] != parsed[".well-known/security.txt"]:
+        fail("security.txt and .well-known/security.txt disagree — they are two copies of one fact")
+
+    f = parsed[".well-known/security.txt"]
+    if not f.get("contact"):
+        fail(".well-known/security.txt has no Contact field")
+    if not f.get("expires"):
+        fail(".well-known/security.txt has no Expires field, which RFC 9116 requires")
+        return
+    raw = f["expires"][0]
+    try:
+        expires = datetime.strptime(raw[:19], "%Y-%m-%dT%H:%M:%S").date()
+    except ValueError:
+        fail(f".well-known/security.txt Expires is not an ISO 8601 timestamp: {raw!r}")
+        return
+    left = (expires - date.today()).days
+    if left < 0:
+        fail(f"security.txt expired {-left} days ago ({raw}) — the disclosure contact is now formally stale")
+    elif left < 60:
+        fail(f"security.txt expires in {left} days ({raw}) — move Expires about a year out, in both copies")
+    elif left > 366:
+        fail(f"security.txt Expires is {left} days out ({raw}); RFC 9116 recommends under a year")
 
 
 def check_hreflang_reciprocity(all_pages):
@@ -746,6 +806,7 @@ def main():
     check_feed(all_pages)
     check_font_preloads(all_pages)
     check_no_untranslated_bengali(all_pages)
+    check_security_txt()
     check_language_switcher_targets(all_pages)
     check_structured_data(all_pages)
     check_robots_behaviour()

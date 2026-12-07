@@ -37,6 +37,7 @@ SITE = "https://cindrasec.com"
 # ---------------------------------------------------------------- inline pass
 
 CODE_TOKEN = "\x00CODE%d\x00"
+LINK_TOKEN = "\x00LINK%d\x00"
 
 
 def _inline(text: str) -> str:
@@ -61,7 +62,33 @@ def _inline(text: str) -> str:
         rel = ' target="_blank" rel="noopener noreferrer"' if external else ""
         return f'<a href="{html.escape(href, quote=True)}"{rel}>{label}</a>'
 
-    text = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", link, text)
+    # Markdown links become anchors and are set aside, so the bare-URL pass
+    # below cannot see a URL that is already inside an href or a label.
+    anchors: list[str] = []
+
+    def stash_link(m):
+        anchors.append(link(m))
+        return LINK_TOKEN % (len(anchors) - 1)
+
+    text = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", stash_link, text)
+
+    # Bare URLs. GitHub autolinks them, so in the writeups repo they are links;
+    # this converter did not, so on the site they rendered as dead text — five
+    # of them, including the line under "🎥 Proof" in the IAM writeup, which on
+    # GitHub embeds the screen recording and here was an unclickable string.
+    # Trailing sentence punctuation is left outside the link.
+    def autolink(m):
+        url = m.group(0)
+        tail = ""
+        while url and url[-1] in ".,;:!?":
+            url, tail = url[:-1], url[-1] + tail
+        href = html.escape(html.unescape(url), quote=True)
+        return (f'<a href="{href}" target="_blank" rel="noopener noreferrer">{url}</a>{tail}')
+
+    text = re.sub(r"(?<![\w/])https?://[^\s<>\"]+", autolink, text)
+
+    for i, anchor in enumerate(anchors):
+        text = text.replace(LINK_TOKEN % i, anchor)
     text = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", text)
     text = re.sub(r"(?<!\*)\*([^*]+)\*(?!\*)", r"<em>\1</em>", text)
 
@@ -72,13 +99,21 @@ def _inline(text: str) -> str:
 
 # ----------------------------------------------------------------- block pass
 
+# Every horizontally scrolling wrapper is a keyboard stop. On a phone a code
+# block or wide table overflows, and a region that scrolls but cannot take focus
+# cannot be scrolled from a keyboard at all (WCAG 2.1.1) — axe flagged it on
+# every post at 390px. role=region plus a label is what makes the extra tab stop
+# announce itself as something to scroll rather than an unexplained pause.
+SCROLL_ATTRS = 'class="prose-scroll" tabindex="0" role="region" aria-label="%s"'
+
+
 def _table(rows: list[str]) -> str:
     def cells(line):
         return [c.strip() for c in line.strip().strip("|").split("|")]
 
     head = cells(rows[0])
     body = [cells(r) for r in rows[2:]]  # rows[1] is the --- separator
-    out = ['<div class="prose-scroll"><table>', "<thead><tr>"]
+    out = [f'<div {SCROLL_ATTRS % "Data table"}><table>', "<thead><tr>"]
     out += [f"<th>{_inline(c)}</th>" for c in head]
     out.append("</tr></thead><tbody>")
     for row in body:
@@ -105,7 +140,7 @@ def to_html(md: str) -> str:
             i += 1
             cls = f' class="lang-{html.escape(lang, quote=True)}"' if lang else ""
             body = html.escape("\n".join(buf), quote=False)
-            out.append(f'<div class="prose-scroll"><pre><code{cls}>{body}</code></pre></div>')
+            out.append(f'<div {SCROLL_ATTRS % "Code sample"}><pre><code{cls}>{body}</code></pre></div>')
             continue
 
         if re.match(r"^---+\s*$", line):
@@ -174,7 +209,30 @@ def to_html(md: str) -> str:
             continue
 
         i += 1
-    return "\n".join(x for x in out if x)
+    return _number_regions("\n".join(x for x in out if x))
+
+
+def _number_regions(html_out: str) -> str:
+    """Give each scroll region on a page a distinct accessible name.
+
+    Making the wrappers role=region (see SCROLL_ATTRS) left the IAM writeup
+    with several landmarks all called "Code sample", and landmarks that share
+    a role and a name are indistinguishable in a screen reader's landmark
+    list (axe: landmark-unique). A page with one keeps the plain label; a page
+    with several numbers them, "Code sample 2 of 4", which also tells the
+    listener how many remain.
+    """
+    for label in ("Code sample", "Data table"):
+        token = f'aria-label="{label}"'
+        total = html_out.count(token)
+        if total < 2:
+            continue
+        parts = html_out.split(token)
+        html_out = parts[0] + "".join(
+            f'aria-label="{label} {i} of {total}"' + rest
+            for i, rest in enumerate(parts[1:], start=1)
+        )
+    return html_out
 
 
 # ------------------------------------------------------------------- metadata

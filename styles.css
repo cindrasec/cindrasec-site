@@ -525,7 +525,10 @@ footer{ border-top:1px solid var(--line); padding:44px 24px 30px; }
 
 .prose{ padding:48px 20px 72px; max-width:74ch; }
 .prose-kicker{ font-size:.82rem; color:var(--muted-2); margin:0 0 14px; letter-spacing:.03em; }
-.prose-kicker a{ color:var(--cyan); text-decoration:none; }
+/* Underlined: cyan against the kicker's --muted-2 is 1.91:1, so colour alone
+   does not tell a reader this word is a link (WCAG 1.4.1 asks for 3:1 or a
+   non-colour cue). */
+.prose-kicker a{ color:var(--cyan); text-decoration:underline; text-underline-offset:3px; }
 .prose h1{
   font-family:'Space Grotesk',system-ui,sans-serif; font-size:clamp(1.9rem,4.6vw,2.7rem);
   line-height:1.12; letter-spacing:-.02em; margin:0 0 14px; text-wrap:balance;
@@ -546,6 +549,14 @@ footer{ border-top:1px solid var(--line); padding:44px 24px 30px; }
 .prose p{ line-height:1.72; margin:0 0 16px; }
 .prose ul,.prose ol{ line-height:1.72; margin:0 0 18px; padding-left:22px; }
 .prose li{ margin-bottom:7px; }
+/* A URL is one unbreakable word. The prompt-injection References list had
+   https://cwe.mitre.org/data/definitions/1427.html, which pushed the article
+   to 400px and scrolled every phone narrower than that sideways — invisible to
+   QA run at exactly 400px. break-word, not anywhere: these are block-flow
+   text, where break-word wraps an overflowing word, and anywhere would also
+   shrink min-content and let tables squeeze instead of scroll if this rule
+   ever reached a cell. Tables are deliberately left out of it. */
+.prose p, .prose li, .prose blockquote{ overflow-wrap:break-word; }
 .prose li::marker{ color:var(--ember-2); }
 .prose a{ color:var(--cyan); text-underline-offset:3px; }
 .prose strong{ color:#fff; }
@@ -574,9 +585,15 @@ footer{ border-top:1px solid var(--line); padding:44px 24px 30px; }
      `break-word` would have left the container overflowing exactly as before. */
   overflow-wrap:anywhere;
 }
+/* The pre does not scroll; its .prose-scroll wrapper does. Both used to
+   declare overflow-x:auto, which made the pre the scroller and left the
+   wrapper — the element the build marks focusable for keyboard scrolling —
+   with nothing to scroll. The pre grows to its content instead (max-content,
+   never narrower than the column), so its background and border travel with
+   the code as the wrapper scrolls. */
 .prose pre{
   background:var(--ink-2); border:1px solid var(--line); border-radius:var(--radius);
-  padding:16px 18px; margin:0; overflow-x:auto;
+  padding:16px 18px; margin:0; width:max-content; min-width:100%; box-sizing:border-box;
 }
 /* Undo the inline-code wrapping inside fenced blocks. Those already sit in a
    .prose-scroll container and are meant to scroll horizontally with their
@@ -641,7 +658,10 @@ footer{ border-top:1px solid var(--line); padding:44px 24px 30px; }
 }
 .research-foot a{ color:var(--muted-2); }
 .research-foot a:hover{ color:var(--cyan); }
-.research-foot-note{ margin:6px 0 0; opacity:.8; }
+/* No opacity here. It was .8, which took --muted-2 to #717881 on --ink: 4.2:1
+   at 13.6px, under WCAG 1.4.3's 4.5:1. The note is subordinate already by
+   position and size; the colour does not need to say so a third time. */
+.research-foot-note{ margin:6px 0 0; }
 
 @media (prefers-reduced-motion: reduce){
   .research-item-link{ transition:none; }
